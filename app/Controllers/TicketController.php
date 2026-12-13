@@ -12,6 +12,7 @@ use App\Security\Csrf;
 use App\Security\ForbiddenException;
 use App\Security\Session;
 use App\Services\TicketService;
+use App\Services\ValidationException;
 use InvalidArgumentException;
 
 /**
@@ -31,6 +32,7 @@ class TicketController extends Controller
     public function index(): void
     {
         $this->render('tickets/index', [
+            'pageTitle' => 'Tickets',
             'tickets' => $this->service->getTicketsFor($this->user),
             'user'    => $this->user,
         ]);
@@ -49,6 +51,7 @@ class TicketController extends Controller
         }
 
         $this->render('tickets/show', [
+            'pageTitle'       => 'Ticket #' . $id,
             'ticket'          => $ticket,
             'user'            => $this->user,
             'canEdit'         => AccessControl::canEditTicket($this->user, $ticket),
@@ -62,7 +65,7 @@ class TicketController extends Controller
         $data   = ['title' => '', 'description' => '', 'priority' => 'normal'];
         $errors = [];
 
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        if ($this->isPost()) {
             Csrf::check();
 
             $data = $this->formData();
@@ -79,22 +82,25 @@ class TicketController extends Controller
                 $id = $this->service->createTicket($ticket);
                 Session::flash('Ticket créé avec succès.');
                 $this->redirect('ticket.php?id=' . $id);
+            } catch (ValidationException $exception) {
+                $errors = $exception->getErrors();
             } catch (InvalidArgumentException $exception) {
-                $errors[] = $exception->getMessage();
+                $errors['global'] = $exception->getMessage();
             }
         }
 
         $this->render('tickets/form', [
-            'data'   => $data,
-            'errors' => $errors,
-            'action' => 'ticket_create.php',
-            'title'  => 'Nouveau ticket',
+            'pageTitle' => 'Nouveau ticket',
+            'data'      => $data,
+            'errors'    => $errors,
+            'action'    => 'ticket_create.php',
+            'title'     => 'Nouveau ticket',
         ]);
     }
 
     public function edit(): void
     {
-        $id     = $this->idFromRequest($_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : $_GET);
+        $id     = $this->idFromRequest($this->isPost() ? $_POST : $_GET);
         $errors = [];
 
         try {
@@ -115,7 +121,7 @@ class TicketController extends Controller
             'priority'    => $ticket['priority'],
         ];
 
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if ($this->isPost()) {
             Csrf::check();
 
             $data = $this->formData();
@@ -124,17 +130,20 @@ class TicketController extends Controller
                 $this->service->updateTicket($id, $data, $this->user);
                 Session::flash('Ticket modifié.');
                 $this->redirect('ticket.php?id=' . $id);
+            } catch (ValidationException $exception) {
+                $errors = $exception->getErrors();
             } catch (InvalidArgumentException $exception) {
-                $errors[] = $exception->getMessage();
+                $errors['global'] = $exception->getMessage();
             } catch (ForbiddenException $exception) {
                 $this->error(403, $exception->getMessage());
             }
         }
 
         $this->render('tickets/form', [
-            'data'   => $data,
-            'errors' => $errors,
-            'action' => 'ticket_edit.php',
+            'pageTitle' => 'Modifier le ticket #' . $id,
+            'data'      => $data,
+            'errors'    => $errors,
+            'action'    => 'ticket_edit.php',
             'id'     => $id,
             'title'  => 'Modifier le ticket #' . $id,
         ]);

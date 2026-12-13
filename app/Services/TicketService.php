@@ -132,27 +132,34 @@ class TicketService
         return $this->repository->delete($id);
     }
 
+    /**
+     * Vérifie toutes les règles et remonte toutes les erreurs en une seule fois.
+     */
     private function validate(Ticket $ticket): void
     {
-        $title = trim($ticket->getTitle());
+        $errors      = [];
+        $title       = trim($ticket->getTitle());
+        $description = trim($ticket->getDescription());
 
         if ($title === '') {
-            throw new InvalidArgumentException('Le titre est obligatoire.');
+            $errors['title'] = 'Le titre est obligatoire.';
+        } elseif (mb_strlen($title) > 180) {
+            $errors['title'] = 'Le titre ne doit pas dépasser 180 caractères.';
         }
 
-        if (mb_strlen($title) > 180) {
-            throw new InvalidArgumentException('Le titre ne doit pas dépasser 180 caractères.');
-        }
-
-        if (mb_strlen(trim($ticket->getDescription())) < 10) {
-            throw new InvalidArgumentException('La description est trop courte (10 caractères minimum).');
+        if (mb_strlen($description) < 10) {
+            $errors['description'] = 'La description est trop courte (10 caractères minimum).';
         }
 
         if (!in_array($ticket->getPriority(), Ticket::PRIORITIES, true)) {
-            throw new InvalidArgumentException('Priorité invalide.');
+            $errors['priority'] = 'Priorité invalide.';
+        }
+
+        if ($errors !== []) {
+            throw new ValidationException($errors);
         }
 
         $ticket->setTitle($title);
-        $ticket->setDescription(trim($ticket->getDescription()));
+        $ticket->setDescription($description);
     }
 }

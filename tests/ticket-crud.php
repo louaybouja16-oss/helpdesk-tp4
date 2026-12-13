@@ -69,6 +69,14 @@ expectException('Priorité inconnue refusée', InvalidArgumentException::class,
 expectException('Auteur inexistant refusé', InvalidArgumentException::class,
     fn () => $service->createTicket(new Ticket('Titre', 'Une description suffisante', 'normal', 'open', 999999)));
 
+try {
+    $service->createTicket(new Ticket('', 'court', 'critique', 'open', (int) $user['id']));
+    check('Plusieurs erreurs remontées ensemble', false);
+} catch (App\Services\ValidationException $exception) {
+    check('Plusieurs erreurs remontées ensemble (titre, description, priorité)',
+        array_keys($exception->getErrors()) === ['title', 'description', 'priority']);
+}
+
 $repository->delete($newId);
 
 summary();

@@ -29,9 +29,14 @@ abstract class Controller
         exit;
     }
 
+    protected function isPost(): bool
+    {
+        return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+    }
+
     protected function requirePost(): void
     {
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+        if (!$this->isPost()) {
             http_response_code(405);
             header('Allow: POST');
             exit('Méthode non autorisée.');
@@ -41,7 +46,7 @@ abstract class Controller
     protected function error(int $code, string $message): never
     {
         http_response_code($code);
-        $this->render('error', ['code' => $code, 'message' => $message]);
+        $this->render('error', ['pageTitle' => 'Erreur', 'code' => $code, 'message' => $message]);
         exit;
     }
 }

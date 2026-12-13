@@ -30,7 +30,7 @@ class AuthController extends Controller
         $error = null;
         $email = '';
 
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        if ($this->isPost()) {
             Csrf::check();
 
             $email    = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
@@ -54,7 +54,7 @@ class AuthController extends Controller
             $error ??= 'E-mail ou mot de passe incorrect.';
         }
 
-        $this->render('auth/login', ['error' => $error, 'email' => $email]);
+        $this->render('auth/login', ['pageTitle' => 'Connexion', 'error' => $error, 'email' => $email]);
     }
 
     public function logout(): void
