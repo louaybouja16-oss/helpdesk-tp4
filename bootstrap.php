@@ -23,6 +23,35 @@ spl_autoload_register(function (string $class): void {
 
 require __DIR__ . '/config/database.php';
 
+/*
+ * Les erreurs techniques ne sont jamais affichées à l'utilisateur :
+ * elles vont dans le journal du serveur (error_log) et une page générique est présentée.
+ */
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
+set_exception_handler(function (Throwable $exception): void {
+    error_log(sprintf(
+        '[Helpdesk] %s: %s (%s:%d)',
+        $exception::class,
+        $exception->getMessage(),
+        $exception->getFile(),
+        $exception->getLine()
+    ));
+
+    if (PHP_SAPI === 'cli') {
+        fwrite(STDERR, "Erreur : {$exception->getMessage()}\n");
+        exit(1);
+    }
+
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: text/html; charset=UTF-8');
+    }
+
+    require __DIR__ . '/templates/fatal.php';
+});
+
 /**
  * Échappement HTML (protection XSS) à utiliser pour TOUTE donnée affichée.
  */
