@@ -1,56 +1,84 @@
-# Helpdesk – TP Jour 4 (PHP 8 POO · MySQL · PDO · Sécurité)
+# Helpdesk
 
-Application de gestion de tickets d'assistance : les utilisateurs et les tickets sont enregistrés
-dans MySQL via PDO, en respectant l'architecture en couches
+## Présentation
+
+Helpdesk est une application web de gestion des demandes d'assistance informatique (tickets).
+Les utilisateurs déposent un ticket et suivent son évolution ; les techniciens consultent toutes les
+demandes et font évoluer leur statut.
+
+Projet réalisé en PHP 8 orienté objet avec une architecture en couches :
 **Controllers → Services → Repositories → MySQL**.
 
-Partie réalisée : **Partie 1 – obligatoire (UC-04.1 à UC-04.6)**.
+## Fonctionnalités disponibles
 
-## 1. Prérequis
+| Fonction | État |
+|---|---|
+| Connexion / déconnexion | Fonctionnel |
+| Pages privées protégées (redirection vers la connexion) | Fonctionnel |
+| Liste des tickets (un utilisateur voit les siens, technicien et admin voient tout) | Fonctionnel |
+| Création d'un ticket avec validation (titre, description, priorité) | Fonctionnel |
+| Détail d'un ticket | Fonctionnel |
+| Modification d'un ticket | Fonctionnel |
+| Changement de statut (technicien et administrateur) | Fonctionnel |
+| Suppression (auteur si le ticket est encore ouvert, ou administrateur) | Fonctionnel |
+| Attribution à un technicien, recherche, filtres, pagination | Non réalisé |
 
-- PHP 8.2 ou plus (testé en PHP 8.3 / prévu pour 8.4)
+Rôles : `user` (utilisateur), `technician` (technicien), `admin` (administrateur).
+
+## Technologies
+
+- PHP 8 (POO, `declare(strict_types=1)`, autoloader PSR-4 maison, sans Composer)
+- MySQL / MariaDB avec PDO
+- Bootstrap 5.3.3 (fourni dans `public/assets/vendor/bootstrap`, fonctionne sans Internet)
+
+## Prérequis
+
+- PHP **8.2 ou plus** (testé en 8.3, prévu pour 8.4)
+- Extensions PHP : `pdo` et `pdo_mysql`
 - MySQL 8 ou MariaDB 10.6+
-- Extensions PHP : `PDO` et `pdo_mysql`
-
-Vérification :
 
 ```bash
 php -v
-php -r "print_r(PDO::getAvailableDrivers());"   # doit contenir mysql
+php -m        # doit contenir PDO et pdo_mysql
 ```
 
-## 2. Créer la base de données
+Sous WAMP : vérifier que l'extension `pdo_mysql` est cochée dans le menu PHP > Extensions.
+
+## Installation
 
 ```bash
-mysql -u root -p < database/schema.sql
+git clone https://github.com/louaybouja16-oss/helpdesk-tp4.git
+cd helpdesk-tp4
 ```
 
-Le script crée la base `helpdesk` (InnoDB, utf8mb4) avec les tables `users` et `tickets`.
+## Configuration de la base de données
 
-## 3. Configuration
+1. Créer la base et les tables (le script crée la base `helpdesk`, InnoDB, utf8mb4) :
 
-```bash
-cp .env.example .env
-```
+   ```bash
+   mysql -u root -p < database/schema.sql
+   ```
 
-Puis adapter `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`.
-Le fichier `.env` est ignoré par Git : aucun mot de passe réel n'est publié.
+   ⚠️ Le script supprime puis recrée les tables `users` et `tickets` : ne pas l'exécuter sur une base contenant des données à conserver.
 
-## 4. Utilisateurs de test
+2. Importer les données de démonstration fictives :
 
-```bash
-php database/seed.php
-```
+   ```bash
+   mysql -u root -p helpdesk < database/seed.sql
+   ```
 
-| E-mail | Rôle | Mot de passe |
-|---|---|---|
-| user@helpdesk.test | user | MotDePasseTest123! |
-| tech@helpdesk.test | technician | MotDePasseTest123! |
-| admin@helpdesk.test | admin | MotDePasseTest123! |
+   (Alternative : `php database/seed.php`, une fois le fichier `.env` créé.)
 
-Les mots de passe sont enregistrés hachés avec `password_hash()`.
+3. Configurer la connexion sans publier de secret :
 
-## 5. Lancement
+   ```bash
+   cp .env.example .env      # sous Windows : copy .env.example .env
+   ```
+
+   Puis modifier `.env` (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`).
+   Le fichier `.env` est ignoré par Git.
+
+## Lancement
 
 ```bash
 php -S localhost:8000 -t public
@@ -58,45 +86,67 @@ php -S localhost:8000 -t public
 
 Ouvrir http://localhost:8000/login.php
 
-## 6. Fonctionnalités
+Le serveur intégré de PHP sert uniquement au développement et à la démonstration locale.
+Si la base est inaccessible, l'application affiche « Le service est momentanément indisponible » :
+vérifier que MySQL est démarré et que `.env` est correct.
 
-- Connexion / déconnexion (session régénérée, cookies HttpOnly + SameSite)
-- Pages privées protégées (redirection vers `login.php`)
-- Liste des tickets (un utilisateur voit les siens, technicien et admin voient tout)
-- Création, consultation, modification et suppression de tickets
-- Changement de statut (technicien / admin)
-- Sécurité : requêtes préparées, échappement HTML, jeton CSRF, contrôle des droits côté serveur,
-  actions sensibles uniquement en POST
+## Comptes de démonstration (fictifs uniquement)
 
-## 7. Tests
+| E-mail | Rôle | Mot de passe |
+|---|---|---|
+| user@helpdesk.test | Utilisateur | MotDePasseTest123! |
+| tech@helpdesk.test | Technicien | MotDePasseTest123! |
+| admin@helpdesk.test | Administrateur | MotDePasseTest123! |
+
+Les mots de passe sont stockés uniquement sous forme de hash (`password_hash`).
+
+## Tests et recette
+
+Scripts de test (ils utilisent la base configurée dans `.env` et créent leurs propres données de test) :
 
 ```bash
-php tests/connection.php       # UC-04.2 connexion PDO
-php tests/ticket-crud.php      # UC-04.1, UC-04.3, UC-04.4 contraintes, CRUD, validations
-php tests/authentication.php   # UC-04.5 authentification
-php tests/security.php         # UC-04.6 injections SQL, XSS, CSRF, droits
+php tests/connection.php       # connexion PDO
+php tests/ticket-crud.php      # contraintes SQL, CRUD, validations métier
+php tests/authentication.php   # authentification et session
+php tests/security.php         # injections SQL, XSS, CSRF, droits
 ```
 
-Résultats observés : voir [docs/REPONSES.md](docs/REPONSES.md).
+Documents :
 
-## 8. Arborescence
+- [docs/recette-j5.md](docs/recette-j5.md) : scénarios de recette, anomalies et corrections
+- [docs/revue-securite-j5.md](docs/revue-securite-j5.md) : checklist de sécurité
+- [docs/bilan-j5.md](docs/bilan-j5.md) : checklist de livraison et questions de recul
+- [docs/REPONSES.md](docs/REPONSES.md) : explications et questions du Jour 4
+- [docs/captures/](docs/captures) : captures d'écran des pages principales
+
+## Arborescence
 
 ```
 app/
-  Controllers/   AuthController, TicketController
+  Controllers/   AuthController, TicketController (requête HTTP → service → vue)
   Database/      Database (connexion PDO unique)
   Entities/      Ticket, User
-  Repositories/  TicketRepository, UserRepository
-  Security/      AccessControl, Csrf, Session, ForbiddenException
-  Services/      TicketService, AuthService
-config/          chargement du .env
-database/        schema.sql, seed.php
-docs/            explications, tests réalisés, questions de recul
-public/          pages accessibles (login, logout, index, ticket...)
-templates/       vues HTML (Bootstrap 5)
-tests/           scénarios de test
+  Repositories/  TicketRepository, UserRepository (SQL uniquement)
+  Security/      AccessControl, Csrf, Session
+  Services/      TicketService, AuthService, ValidationException (règles métier)
+  View/          Labels (libellés et badges)
+config/          chargement du fichier .env
+database/        schema.sql, seed.sql, seed.php
+docs/            recette, revue de sécurité, bilan, captures
+public/          points d'entrée (login, index, ticket...) et assets
+templates/       vues HTML Bootstrap
+tests/           scripts de test
 ```
 
-## 9. Non réalisé
+## Limites connues
 
-Les parties 2 (complémentaire) et 3 (avancée) du sujet ne sont pas traitées.
+- Pas d'attribution d'un ticket à un technicien, pas d'historique des changements de statut.
+- Pas de recherche, de filtres ni de pagination.
+- Pas de gestion des utilisateurs dans l'interface (comptes créés par le script SQL).
+- Pas de limitation des tentatives de connexion.
+- Tests sous forme de scripts PHP simples (pas de PHPUnit).
+
+## Auteur et contexte pédagogique
+
+Louay Boujaid – IPSSI Montpellier, BTC 29.
+Module « Développement PHP 8 orienté objet », projet fil rouge Helpdesk (TP Jours 4 et 5).
