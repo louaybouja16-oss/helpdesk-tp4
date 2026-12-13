@@ -62,6 +62,9 @@ expectException("Alice ne peut pas changer le statut de son ticket", ForbiddenEx
 check("Alice consulte son propre ticket", $service->getTicketFor($id, $aliceUser)['id'] == $id);
 check('Le technicien consulte le ticket', $service->getTicketFor($id, $techUser)['id'] == $id);
 check('Le technicien change le statut', $service->changeStatus($id, 'in_progress', $techUser));
+expectException('Statut non prévu refusé', InvalidArgumentException::class,
+    fn () => $service->changeStatus($id, 'hacked', $techUser));
+check('Le statut en base reste in_progress', $repository->findById($id)['status'] === 'in_progress');
 check('Le ticket d\'Alice n\'a pas été modifié par Bob', $repository->findById($id)['title'] === "L'imprimante d'Alice");
 
 $repository->delete($id);
